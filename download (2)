@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-family: 'Inter', -apple-system, sans-serif;
+  background-color: #0f172a;
+  color: #f8fafc;
+}
+
+.card {
+  @apply bg-slate-800 rounded-xl border border-slate-700 p-6;
+}
+
+.btn-primary {
+  @apply bg-teal-600 hover:bg-teal-700 text-white font-medium py-2 px-4 rounded-lg transition-colors;
+}
+
+.badge {
+  @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+}
+
+.badge-success { @apply bg-emerald-900/50 text-emerald-400 border border-emerald-700; }
+.badge-error { @apply bg-red-900/50 text-red-400 border border-red-700; }
+.badge-info { @apply bg-blue-900/50 text-blue-400 border border-blue-700; }
+.badge-warning { @apply bg-amber-900/50 text-amber-400 border border-amber-700; }

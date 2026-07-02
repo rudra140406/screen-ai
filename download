@@ -1,0 +1,78 @@
+import type { Candidate, Job } from './types';
+
+const SKILL_TAXONOMY: Record<string, { alternatives: string[]; transferableFrom: string[] }> = {
+  'javascript': { alternatives: ['js', 'node.js', 'nodejs'], transferableFrom: ['typescript'] },
+  'typescript': { alternatives: ['ts'], transferableFrom: ['javascript', 'c#', 'java'] },
+  'python': { alternatives: ['py'], transferableFrom: ['ruby', 'perl'] },
+  'react': { alternatives: ['reactjs', 'react.js'], transferableFrom: ['vue', 'angular'] },
+  'node.js': { alternatives: ['node', 'nodejs'], transferableFrom: ['express', 'deno'] },
+  'aws': { alternatives: ['amazon web services'], transferableFrom: ['azure', 'gcp'] },
+  'docker': { alternatives: ['containers'], transferableFrom: ['kubernetes'] },
+  'kubernetes': { alternatives: ['k8s'], transferableFrom: ['docker'] },
+  'machine learning': { alternatives: ['ml'], transferableFrom: ['data science', 'statistics'] },
+  'sql': { alternatives: [], transferableFrom: ['mysql', 'postgresql'] }
+};
+
+export class SkillAnalyzer {
+  normalizeSkill(skill: string): string {
+    return skill.toLowerCase().trim().replace(/[-_.]/g, ' ');
+  }
+
+  areSkillsEquivalent(skill1: string, skill2: string): boolean {
+    const n1 = this.normalizeSkill(skill1);
+    const n2 = this.normalizeSkill(skill2);
+    if (n1 === n2) return true;
+    for (const [, data] of Object.entries(SKILL_TAXONOMY)) {
+      const variants = [data.alternatives].flat();
+      if (variants.some(v => this.normalizeSkill(v) === n1) && variants.some(v => this.normalizeSkill(v) === n2)) return true;
+    }
+    return false;
+  }
+
+  isTransferable(from: string, to: string): boolean {
+    const nFrom = this.normalizeSkill(from);
+    const nTo = this.normalizeSkill(to);
+    for (const [key, data] of Object.entries(SKILL_TAXONOMY)) {
+      if (this.normalizeSkill(key) === nTo || data.alternatives.some(a => this.normalizeSkill(a) === nTo)) {
+        if (data.transferableFrom.some(t => this.normalizeSkill(t) === nFrom)) return true;
+      }
+    }
+    return false;
+  }
+
+  assessSkills(candidate: Candidate, job: Job): { matchScore: number; matched: string[]; missing: string[] } {
+    const matched: string[] = [];
+    const missing: string[] = [];
+    const allSkills = [...job.required_skills, ...job.preferred_skills];
+    let score = 0;
+
+    for (const reqSkill of allSkills) {
+      let found = false;
+      for (const candSkill of candidate.skills || []) {
+        if (this.areSkillsEquivalent(reqSkill, candSkill) || this.isTransferable(candSkill, reqSkill)) {
+          matched.push(reqSkill);
+          score += this.areSkillsEquivalent(reqSkill, candSkill) ? 1 : 0.7;
+          found = true;
+          break;
+        }
+      }
+      for (const exp of candidate.work_experience || []) {
+        for (const tech of exp.technologies || []) {
+          if (this.areSkillsEquivalent(reqSkill, tech)) {
+            matched.push(reqSkill);
+            score += 1;
+            found = true;
+            break;
+          }
+        }
+        if (found) break;
+      }
+      if (!found) missing.push(reqSkill);
+    }
+
+    const matchScore = allSkills.length > 0 ? Math.min(score / allSkills.length, 1) : 0.5;
+    return { matchScore, matched, missing };
+  }
+}
+
+export const skillAnalyzer = new SkillAnalyzer();
